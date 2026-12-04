@@ -84,6 +84,6 @@ Rails.application.configure do
   config.action_cable.allowed_request_origins = [ "https://#{app_host}" ]
 
   # One Puma process: an in-memory cache is enough.
-  config.cache_store = :memory_store, { size: 32.megabytes }
+  config.cache_store = :memory_store, { size: 32 * 1024 * 1024 }
 
 end
