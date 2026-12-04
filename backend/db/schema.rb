@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_07_24_120002) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -105,29 +105,30 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_24_120002) do
     t.index ["game_id"], name: "index_boards_on_game_id"
   end
 
-  create_table "friendships", force: :cascade do |t|
-    t.bigint "friender_id"
-    t.bigint "friendee_id"
-    t.string "status"
+  create_table "demo_sessions", force: :cascade do |t|
+    t.integer "slot", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "leaving_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["friendee_id"], name: "index_friendships_on_friendee_id"
-    t.index ["friender_id"], name: "index_friendships_on_friender_id"
+    t.index ["slot"], name: "index_demo_sessions_on_slot", unique: true
+    t.check_constraint "slot >= 1 AND slot <= 15", name: "demo_sessions_slot_range"
   end
 
   create_table "games", force: :cascade do |t|
     t.bigint "host_id"
     t.string "title"
     t.integer "no_players"
-    t.boolean "email_notifications"
-    t.boolean "public"
     t.string "turn"
     t.integer "round"
     t.string "phase"
     t.string "status"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["host_id"], name: "index_games_on_host_id"
+    t.string "invite_token"
+    t.index ["host_id"], name: "index_games_on_host_id", unique: true
+    t.index ["invite_token"], name: "index_games_on_invite_token", unique: true
+    t.check_constraint "char_length(title::text) <= 40", name: "games_title_length"
   end
 
   create_table "players", force: :cascade do |t|
@@ -138,8 +139,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_24_120002) do
     t.integer "queening"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["game_id", "color"], name: "index_players_on_game_id_and_color", unique: true
     t.index ["game_id"], name: "index_players_on_game_id"
     t.index ["user_id"], name: "index_players_on_user_id"
+    t.check_constraint "color::text = ANY (ARRAY['red'::character varying, 'blue'::character varying, 'green'::character varying, 'yellow'::character varying]::text[])", name: "players_color_valid"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -275,24 +278,26 @@ ActiveRecord::Schema[8.0].define(version: 2026_07_24_120002) do
 
   create_table "users", force: :cascade do |t|
     t.string "username"
-    t.string "password_digest"
-    t.string "email"
-    t.string "pic_url"
     t.string "current_game"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "demo_session_id", null: false
+    t.integer "seat", null: false
+    t.index ["demo_session_id", "seat"], name: "index_users_on_demo_session_id_and_seat", unique: true
+    t.index ["demo_session_id"], name: "index_users_on_demo_session_id"
+    t.check_constraint "char_length(username::text) <= 40", name: "users_username_length"
+    t.check_constraint "seat >= 1 AND seat <= 4", name: "users_seat_range"
   end
 
-  add_foreign_key "boards", "games"
-  add_foreign_key "friendships", "users", column: "friendee_id"
-  add_foreign_key "friendships", "users", column: "friender_id"
-  add_foreign_key "games", "users", column: "host_id"
-  add_foreign_key "players", "games"
-  add_foreign_key "players", "users"
+  add_foreign_key "boards", "games", on_delete: :cascade
+  add_foreign_key "games", "users", column: "host_id", on_delete: :cascade
+  add_foreign_key "players", "games", on_delete: :cascade
+  add_foreign_key "players", "users", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "users", "demo_sessions", on_delete: :cascade
 end

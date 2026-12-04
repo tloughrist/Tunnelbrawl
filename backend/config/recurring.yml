@@ -1,0 +1,4 @@
+production:
+  demo_sweep:
+    class: DemoSweepJob
+    schedule: every 2 minutes

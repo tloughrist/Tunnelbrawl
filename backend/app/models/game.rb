@@ -5,10 +5,44 @@ class Game < ApplicationRecord
   has_many :players, dependent: :destroy
   has_many :users, through: :players
 
+  COLORS = %w[red blue green yellow].freeze   # join order; turn order is in #advance
+
+  has_secure_token :invite_token
+
   validates :no_players, numericality: { less_than: 5 }, allow_blank: true
-  # Titles must be unique across games (blank titles are exempt). The controller
-  # de-duplicates on create by appending a number, so this is the safety net.
-  validates :title, uniqueness: true, allow_blank: true
+  validates :title, length: { maximum: 40 }
+
+  # A new pending game hosted by +host+, with its board and the host as red.
+  def self.create_for_demo!(host)
+    transaction do
+      game = create!(host: host, title: "Brawl ##{rand(100..999)}", no_players: 1,
+                     turn: "red", round: 1, phase: "move", status: "pending")
+      game.make_board
+      game.add_player!(host)
+      game
+    end
+  end
+
+  def add_player!(user)
+    color = (COLORS - players.pluck(:color)).first
+    raise ActiveRecord::RecordInvalid, self if color.nil?
+    players.create!(user: user, color: color, status: "active", queening: 0)
+    update!(no_players: players.count)
+    user.update!(current_game: id.to_s)
+  end
+
+  # Starts (or restarts) play with whoever has joined. Returns false if there
+  # aren't enough players yet.
+  def start!
+    count = players.count
+    return false unless count.between?(2, 4)
+    transaction do
+      update!(no_players: count, turn: "red", round: 1, phase: "move", status: "in progress")
+      board.begin_game(count)
+      players.each { |player| player.update!(queening: 0, status: "active") }
+    end
+    true
+  end
 
   def make_board
     game = self
@@ -20,7 +54,8 @@ class Game < ApplicationRecord
     player_arr = self.players.map do |player|
       {id: player[:id], game_id: player[:game_id], user_id: player[:user_id], status: player[:status], color: player[:color], username: player.user[:username]}
     end
-    {game: {**self.attributes, host: self.host[:username], players: player_arr}, board: self.board}
+    # invite_token is deliberately left out: only the host's own session sees it (DemoSession#package).
+    {game: {**self.attributes.except("invite_token"), host: self.host[:username], players: player_arr}, board: self.board}
   end
 
   def advance
