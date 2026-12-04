@@ -633,3 +633,18 @@ body {
   max-width: 100%;
   padding: 4px 6px;
 }
+
+/* Whose turn it is, and which step (move / place) */
+.turn_banner {
+  margin: 0 auto 10px;
+  max-width: 760px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: antiquewhite;
+  border-left: 8px solid #555;
+  text-align: left;
+}
+.turn--red { border-left-color: #b3261e; }
+.turn--blue { border-left-color: #1f4fa3; }
+.turn--green { border-left-color: #2e7d32; }
+.turn--yellow { border-left-color: #c9a400; }

@@ -74,4 +74,28 @@ class PlayTest < ActionDispatch::IntegrationTest
     put "/boards/clear_highlights/#{board.id}", as: :json
     assert_response :too_many_requests
   end
+  test "hot-seat: a full turn is a move then placements, then the next clan plays" do
+    demo = start_hotseat(2)
+    game = Game.find(demo["game_id"])
+    board_id = game.board.id
+    start_loc, end_loc = legal_move(game)
+    put "/boards/move_piece/#{board_id}", params: { start_loc: start_loc, end_loc: end_loc }, as: :json
+    assert_response :accepted
+    game.reload
+    assert_equal ["red", "place"], [game.turn, game.phase]
+
+    # Place from the hand into each open tunnel-mouth square until the turn passes.
+    4.times do
+      break unless game.reload.turn == "red" && game.phase == "place"
+      board = game.board
+      hand_loc = board.attributes.keys.find { |k| k.start_with?("loc") && board.is_hand?(k, "red") && board[k].to_s[0] == "r" }
+      target = board.legal_places(hand_loc)[:moves].first.to_s
+      put "/boards/show_moves/#{board_id}", params: { active_piece: hand_loc }, as: :json
+      assert_response :accepted
+      put "/boards/move_piece/#{board_id}", params: { start_loc: hand_loc, end_loc: target }, as: :json
+      assert_response :accepted
+    end
+    game.reload
+    assert_equal ["blue", "move"], [game.turn, game.phase]
+  end
 end

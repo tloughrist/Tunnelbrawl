@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from "r
 import swal from 'sweetalert';
 import GameControls from '../GameControls/gamecontrols.js';
 import PlayingField from '../Board/playingfield.js';
+import TurnBanner from './turnbanner.js';
 import { DemoContext } from '../../App.js';
 import { convert } from '../Helpers/converters.js';
 
@@ -51,7 +52,7 @@ export default function Game({ gamePkg, setGamePkg }) {
     if (game.status !== "in progress" || game.turn !== color || announced === turnKey) return;
     setAnnounced(turnKey);
     const who = hotSeat ? `${game.turn[0].toUpperCase()}${game.turn.slice(1)} clan, it's your move.` : "It's your move.";
-    const firstRound = "After your move, place a reinforcement from your hand into each open square of your tunnel mouth.";
+    const firstRound = "Each turn has two steps: move a piece on the board, then place reinforcements from your hand into the open squares of your tunnel mouth. The banner above the board tells you which step you're on.";
     swal(who, game.round === 1 ? firstRound : "");
   }, [game.round, game.turn, game.status, color]);
 
@@ -63,6 +64,7 @@ export default function Game({ gamePkg, setGamePkg }) {
             <ActivePieceContext.Provider value={activeRef.current}>
               <div>
                 <GameControls isHost={isHost} setGamePkg={setGamePkg} />
+                <TurnBanner />
                 <PlayingField setterBundle={setterBundle} />
               </div>
             </ActivePieceContext.Provider>
