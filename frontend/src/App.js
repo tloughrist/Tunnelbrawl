@@ -33,10 +33,10 @@ function App() {
   }, [navigate]);
 
   // The server ended the demo (idle, too old, or the game was cancelled).
-  const demoEnded = useCallback((message) => {
+  const demoEnded = useCallback((message, title = "Demo ended") => {
     setDemo(null);
     navigate("/home");
-    swal("Demo ended", message || "Your demo has ended. Start a new one any time.");
+    swal(title, message || "Your demo has ended. Start a new one any time.");
   }, [navigate]);
 
   // Find out which demo this browser is in. Not on an invite link: the join

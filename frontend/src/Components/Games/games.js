@@ -27,7 +27,7 @@ export default function Games() {
       {
         received: (data) => {
           if (data.game?.status === "cancelled") {
-            demoEnded("A player left, so the game was ended.");
+            demoEnded("A player left, so the game was ended. Start a new one any time.", "Game over");
             refreshDemo();
             return;
           }
