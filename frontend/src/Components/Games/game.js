@@ -3,6 +3,7 @@ import swal from 'sweetalert';
 import GameControls from '../GameControls/gamecontrols.js';
 import PlayingField from '../Board/playingfield.js';
 import TurnBanner from './turnbanner.js';
+import PlaceAlert from './placealert.js';
 import { DemoContext } from '../../App.js';
 import { convert } from '../Helpers/converters.js';
 
@@ -65,6 +66,7 @@ export default function Game({ gamePkg, setGamePkg }) {
               <div>
                 <GameControls isHost={isHost} setGamePkg={setGamePkg} />
                 <TurnBanner />
+                <PlaceAlert />
                 <PlayingField setterBundle={setterBundle} />
               </div>
             </ActivePieceContext.Provider>
