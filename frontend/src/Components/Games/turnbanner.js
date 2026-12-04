@@ -27,8 +27,8 @@ export default function TurnBanner() {
     const open = board.filter(({ loc, contents }) => campSpaces(game.turn).includes(loc) && contents.type === "empty").length;
     return (
       <div className={`turn_banner turn--${game.turn}`}>
-        <b>{who}: place reinforcements.</b> Click a piece in your hand (the column of four beside the board),
-        then an open square in your tunnel mouth. {open > 0 ? `${open} open square${open === 1 ? "" : "s"} left; ` : ""}
+        <b>{who}: place reinforcements.</b> Click one of the glowing pieces in your hand, then an open
+        square in your tunnel mouth. {open > 0 ? `${open} open square${open === 1 ? "" : "s"} left; ` : ""}
         your turn ends when the tunnel mouth is full.
       </div>
     );

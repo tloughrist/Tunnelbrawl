@@ -781,3 +781,9 @@ body {
   .turn_banner { margin-left: 10px; margin-right: 10px; }
   .game_controls { margin: 8px 10px; }
 }
+
+/* The page content sits in its own stacking layer under the fixed logo banner,
+   so the placement notice has to appear below the banner, not on top of it. */
+.place_alert {
+  top: 112px;
+}
