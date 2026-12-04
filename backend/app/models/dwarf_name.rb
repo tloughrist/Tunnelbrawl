@@ -10,7 +10,12 @@ module DwarfName
     Granitejaw Lodefinder Flintheart Ashbraid Silvervein
   ].freeze
 
-  def self.generate
-    "#{FIRST.sample} #{EPITHET.sample}"
+  # A random name, avoiding any in +taken+ (e.g. the other clans in the same demo).
+  def self.generate(taken = [])
+    20.times do
+      name = "#{FIRST.sample} #{EPITHET.sample}"
+      return name unless taken.include?(name)
+    end
+    "#{FIRST.sample} #{EPITHET.sample} #{rand(2..99)}"
   end
 end

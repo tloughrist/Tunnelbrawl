@@ -47,4 +47,9 @@ class DemoSessionTest < ActiveSupport::TestCase
       User.insert!({ demo_session_id: demo.id, seat: 1, username: "x" * 41 })
     end
   end
+  test "clans in one demo get different names" do
+    demo = DemoSession.open!
+    names = 4.times.map { demo.add_user!.username }
+    assert_equal 4, names.uniq.size
+  end
 end

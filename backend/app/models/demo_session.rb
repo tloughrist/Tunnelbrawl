@@ -56,7 +56,7 @@ class DemoSession < ApplicationRecord
 
   def add_user!
     seat = users.count + 1
-    users.create!(seat: seat, username: DwarfName.generate)
+    users.create!(seat: seat, username: DwarfName.generate(users.pluck(:username)))
   end
 
   def game
