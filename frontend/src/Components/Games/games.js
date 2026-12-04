@@ -1,147 +1,50 @@
-import React, { useState, useEffect, useContext, useRef, createContext } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect, useContext, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { createConsumer } from "@rails/actioncable";
 import Game from './game.js';
-import GameOptions from './gameoptions.js';
-import NewGame from './newgame.js';
-import fetchGames from '../Fetching/fetchgames.js';
-import submitUser from '../Fetching/updateuser.js';
-import { LoggedInContext, UserContext } from '../../App.js';
+import { DemoContext } from '../../App.js';
 import { API_BASE } from '../../config.js';
 
-export const GamesContext = createContext();
+// The game page: subscribes to the demo's game over Action Cable and renders it.
+export default function Games() {
 
-function Games({ }) {
-  
-  const isLoggedIn = useContext(LoggedInContext);
-  const user = useContext(UserContext);
-  const [games, _setGames] = useState([]);
-  const [selectedGame, setSelectedGame] = useState("none");
-  const [gamePkg, _setGamePkg] = useState({});
-  const [cable, setCable] = useState(() => createConsumer(`${API_BASE}/cable`));
-  const [subscript, setSubscript] = useState({});
+  const { demo, refreshDemo, demoEnded } = useContext(DemoContext);
+  const [gamePkg, setGamePkg] = useState(null);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const gamesRef = useRef(games);
-  const gamePkgRef = useRef(gamePkg);
-
-  function setGames(data) {
-    gamesRef.current = data;
-    _setGames(data);
-  };
-
-  function setGamePkg(data) {
-    gamePkgRef.current = data;
-    _setGamePkg(data);
-  };
-
-  function subscribe() {
-    const sub = cable.subscriptions.create({
-      channel: 'GameChannel',
-      id: selectedGame
-    }, {
-      connected: () => {
-        const identifier = JSON.parse(sub.identifier);
-        console.log(`Connected to the channel: GameChannel ${identifier.id}`);
-      },
-      disconnected: () => {
-        const identifier = JSON.parse(sub.identifier);
-        console.log(`Disconnected from the channel: GameChannel ${identifier.id}`);
-      },
-      received: async (data) => {
-        const identifier = JSON.parse(sub.identifier);
-        console.log(`Receiving data from channel: GameChannel ${identifier.id}`);
-        setGamePkg(data);
-      }
-    });
-    setSubscript(sub);
-    return sub;
-  };
+  const cableRef = useRef(null);
+  const statusRef = useRef(null);
+  const gameId = demo?.game_id;
 
   useEffect(() => {
-    async function gameProvider(userId) {
-      const gamePkgs = await fetchGames(userId);
-      setGames(gamePkgs);
-    }
-    if (Object.keys(user).length > 0) {
-      gameProvider(user.id);
-      // A game id passed via navigation (e.g. just joined from the Taproom) wins,
-      // then the user's saved current_game, otherwise nothing selected.
-      setSelectedGame(location.state?.gameId || user.current_game || "none");
-    }
-  }, [user]);
+    if (demo === null || (demo && !gameId)) navigate("/home");
+  }, [demo, gameId, navigate]);
 
   useEffect(() => {
-    function sendHome(logStatus) {
-      if (logStatus === false) {
-        navigate("/home");
-      }
-    }
-    sendHome(isLoggedIn);
-  }, [isLoggedIn, navigate]);
-
-  useEffect(() => {
-    // Clear the previous game's board so it doesn't flash while the new
-    // subscription's first payload is in flight.
-    setGamePkg({});
-    cable.subscriptions.remove(subscript);
-    const sub = selectedGame !== "none" ? subscribe() : null;
-    return () => {
-      if (sub) {
-        cable.subscriptions.remove(sub);
-      }
-    };
-  }, [selectedGame]);
-
-  useEffect(() => () => cable.disconnect(), []);
-
-  async function handleSelect(value) {
-    setSelectedGame(value);
-    const updatedUser = await submitUser(user.id, {...user, current_game: value});
-  };
-
-  return (
-    <div>
-      <GamesContext.Provider value={gamesRef.current}>
-        <div>
-          <select
-            onChange={(e) => handleSelect(e.target.value)}
-            value={selectedGame}
-          >
-            <option value={"none"}>New Game</option>
-            {
-              gamesRef.current.length > 0 ?
-              gamesRef.current.map((game) =>
-                  <GameOptions
-                    key={`game${game.game.id}`}
-                    game={game.game}
-                  />
-                )
-              : <option value={"none"}>No games available</option>
-            }
-          </select>
-        </div>
-        <div>
-          {
-            selectedGame !== "none" && Object.keys(gamePkgRef.current).length > 0 ?
-              <Game
-                gamePkg={gamePkgRef.current}
-                setGamePkg={setGamePkg}
-                setGames={setGames}
-                selectedGame={selectedGame}
-                setSelectedGame = {setSelectedGame}
-              />
-            : <NewGame
-                games={gamesRef.current}
-                setGames={setGames}
-                setSelectedGame={setSelectedGame}
-              />
+    if (!gameId) return;
+    cableRef.current ||= createConsumer(`${API_BASE}/cable`);
+    const sub = cableRef.current.subscriptions.create(
+      { channel: 'GameChannel', id: gameId },
+      {
+        received: (data) => {
+          if (data.game?.status === "cancelled") {
+            demoEnded("A player left, so the game was ended.");
+            refreshDemo();
+            return;
           }
-        </div>
-      </GamesContext.Provider>
-    </div>
-  );
-};
+          // The game just left "pending" (started): the invite link is gone now.
+          if (statusRef.current === "pending" && data.game?.status !== "pending") refreshDemo();
+          statusRef.current = data.game?.status;
+          setGamePkg(data);
+        },
+        rejected: () => demoEnded(),
+      }
+    );
+    return () => sub.unsubscribe();
+  }, [gameId, refreshDemo, demoEnded]);
 
-export default Games;
+  useEffect(() => () => cableRef.current?.disconnect(), []);
+
+  if (!gamePkg) return <div className="text_block"><p>Loading the board…</p></div>;
+
+  return <Game gamePkg={gamePkg} setGamePkg={setGamePkg} />;
+};

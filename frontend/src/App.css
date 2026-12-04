@@ -573,3 +573,63 @@ body {
   flex-wrap: wrap;
   background: url("/floor_texture.png");
 }
+/* Demo start panel (home page) and in-game controls */
+.demo_start {
+  padding: 10px 20px 20px;
+  max-width: 640px;
+}
+
+.demo_option {
+  margin: 14px 0;
+}
+
+.demo_option h3 {
+  margin-bottom: 4px;
+}
+
+.demo_buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.demo_buttons button,
+.game_controls button {
+  cursor: pointer;
+  padding: 6px 14px;
+}
+
+.demo_note {
+  font-size: 0.9em;
+  font-style: italic;
+}
+
+.game_controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 20px;
+}
+
+.game_controls .invite {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.game_controls .invite p {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.game_controls .invite input {
+  min-width: 18em;
+  max-width: 100%;
+  padding: 4px 6px;
+}

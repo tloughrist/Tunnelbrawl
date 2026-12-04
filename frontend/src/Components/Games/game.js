@@ -1,11 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
 import swal from 'sweetalert';
-import HostButtonsMid from '../GameControls/hostbtnsmid.js';
-import HostButtonsBegin from '../GameControls/hostbtnsbegin.js';
-import GuestButtons from '../GameControls/guestbtns.js';
+import GameControls from '../GameControls/gamecontrols.js';
 import PlayingField from '../Board/playingfield.js';
-import { UserContext } from '../../App.js';
-import { GamesContext } from './games.js';
+import { DemoContext } from '../../App.js';
 import { convert } from '../Helpers/converters.js';
 
 export const GameContext = createContext();
@@ -14,119 +11,58 @@ export const ColorContext = createContext();
 export const BoardIdContext = createContext();
 export const ActivePieceContext = createContext();
 
-export default function Game({ gamePkg, setGamePkg, setGames, setSelectedGame }) {
-  
-  const [boardId, setBoardId] = useState(gamePkg.board.id);
-  const user = useContext(UserContext);
-  const games = useContext(GamesContext);
-  const setterBundle = {setGames: setGames, setActivePiece: setActivePiece};
-  const [game, _setGame] = useState(gamePkg.game);
-  const [board, _setBoard] = useState(convert(gamePkg.board, setterBundle));
-  const [color, _setColor] = useState(gamePkg.game.players.find(({user_id}) => user_id === user?.id)?.color);
+// The clan this screen is playing right now. In hot-seat the visitor controls
+// several clans, so it's whichever of theirs is on turn; otherwise their only clan.
+function myColor(game, myUserIds) {
+  const mine = game.players.filter(({ user_id }) => myUserIds.includes(user_id));
+  return (mine.find(({ color }) => color === game.turn) || mine[0])?.color;
+}
+
+export default function Game({ gamePkg, setGamePkg }) {
+
+  const { demo } = useContext(DemoContext);
+  const myUserIds = (demo?.users || []).map(({ id }) => id);
+  const hotSeat = myUserIds.length > 1;
+  const setterBundle = { setGamePkg, setActivePiece };
   const [activePiece, _setActivePiece] = useState();
-  const [moveAcknowledged, setMoveAcknowledged] = useState(false);
-  const isHost = gamePkg.game.host_id === user.id;
-  const gameRef = useRef(game);
-  const boardRef = useRef(board);
-  const colorRef = useRef(color);
+  const [announced, setAnnounced] = useState(null);
   const activeRef = useRef(activePiece);
 
-  function setGame(data) {
-    _setGame(data);
-    gameRef.current = data;
-  };
-
-  function setBoard(data) {
-    _setBoard(data);
-    boardRef.current = data;
-  };
-
-  function setColor(data) {
-    _setColor(data);
-    colorRef.current = data;
-  };
+  const game = gamePkg.game;
+  const board = convert(gamePkg.board, setterBundle);
+  const color = myColor(game, myUserIds);
+  const isHost = myUserIds.includes(game.host_id);
 
   function setActivePiece(data) {
     _setActivePiece(data);
     activeRef.current = data;
   };
 
-  function announceGameWinner() {
-    const winner = gamePkg.game.players.find((player) => {
-      return player.status === "winner";
-    });
-    return swal("Game Over", `${winner.username} Wins!`);
-  };
-
-  function announceMove() {
-    if (game.round === 1) {
-      return swal("It's your move.", "After your move, place a reinforcement from your hand into each open square of your tunnel mouth.");
-    } else {
-      return swal("It's your move.");
-    }
-  };
-
   useEffect(() => {
-    if (Object.keys(gamePkg).length > 0) {
-      setGame(gamePkg.game);
-      setBoard(convert(gamePkg.board, setterBundle));
-      setBoardId(gamePkg.board.id)
-      setColor(gamePkg.game.players.find(({user_id}) => user_id === user?.id)?.color);
-      //Dev only
-      //setColor(gamePkg.game.turn)
+    if (game.status === "complete") {
+      const winner = game.players.find((player) => player.status === "winner");
+      if (winner) swal("Game Over", `${winner.username} (${winner.color}) wins!`);
     }
-  }, [gamePkg])
+  }, [game.status]);
 
+  // Announce each new turn that this screen should play (every turn, in hot-seat).
   useEffect(() => {
-    if (gamePkg.game.status === "complete") {
-      announceGameWinner();
-    } else if (gamePkg.game.status === "canceled") {
-      swal(`${gamePkg.game.title} canceled by ${gamePkg.game.host}.`);
-      setSelectedGame("none");
-      setGamePkg({ ...gamePkg, game: { ...gamePkg.game, status: "pending" } });
-    }
-  }, [gamePkg]);
+    const turnKey = `${game.round}-${game.turn}`;
+    if (game.status !== "in progress" || game.turn !== color || announced === turnKey) return;
+    setAnnounced(turnKey);
+    const who = hotSeat ? `${game.turn[0].toUpperCase()}${game.turn.slice(1)} clan, it's your move.` : "It's your move.";
+    const firstRound = "After your move, place a reinforcement from your hand into each open square of your tunnel mouth.";
+    swal(who, game.round === 1 ? firstRound : "");
+  }, [game.round, game.turn, game.status, color]);
 
-  useEffect(() => {
-    if (game.turn !== colorRef.current) {
-      setMoveAcknowledged(false);
-    }
-    if (game.turn === colorRef.current && !moveAcknowledged  && game.status === "in progress") {
-      announceMove()
-      .then((value) => {
-        if (value) {
-          setMoveAcknowledged(true);
-        }
-      });
-    }
-  }, [game]);
-  
   return (
-    <GameContext.Provider value={gameRef.current}>
-      <BoardContext.Provider value={boardRef.current}>
-        <ColorContext.Provider value={colorRef.current}>
-          <BoardIdContext.Provider value={boardId}>
+    <GameContext.Provider value={game}>
+      <BoardContext.Provider value={board}>
+        <ColorContext.Provider value={color}>
+          <BoardIdContext.Provider value={gamePkg.board.id}>
             <ActivePieceContext.Provider value={activeRef.current}>
               <div>
-                {
-                  isHost ?
-                    game.status === "pending" ?
-                      <HostButtonsBegin
-                        games={games}
-                        setGames={setGames}
-                        setSelectedGame={setSelectedGame}
-                      />
-                    : <HostButtonsMid
-                        games={games}
-                        setGames={setGames}
-                        setSelectedGame={setSelectedGame}
-                      />
-                  : <GuestButtons
-                      game={gameRef.current}
-                      setGames={setGames}
-                      setSelectedGame={setSelectedGame}
-                    />
-                }
+                <GameControls isHost={isHost} setGamePkg={setGamePkg} />
                 <PlayingField setterBundle={setterBundle} />
               </div>
             </ActivePieceContext.Provider>

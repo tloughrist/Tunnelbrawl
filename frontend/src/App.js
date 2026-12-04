@@ -1,80 +1,85 @@
 import './App.css';
-import React, { createContext, useState, useEffect } from "react";
+import React, { createContext, useState, useEffect, useCallback } from "react";
 import { Route, Routes, Navigate, useNavigate } from "react-router-dom";
-import { API_BASE } from "./config.js";
+import swal from 'sweetalert';
 import Banner from "./Components/Banner/banner.js";
 import Games from "./Components/Games/games.js";
 import Home from "./Components/Home/home.js";
-import Login from "./Components/Logging/login.js";
-import Signup from "./Components/Logging/signup.js";
-import Profile from "./Components/Profile/profile.js";
-import Taproom from "./Components/Taproom/taproom.js";
+import Join from "./Components/Games/join.js";
+import { getDemo, endDemo, heartbeat, sendLeaving } from "./demo.js";
 
-const LoggedInContext = createContext();
-const UserContext = createContext();
- 
-export { LoggedInContext, UserContext };
+// The visitor's demo session: { id, users: [{id, username}], game_id, invite_token, expires_at }
+// or null when there is none. undefined while it's still loading.
+const DemoContext = createContext();
+export { DemoContext };
+
+const HEARTBEAT_MS = 2 * 60 * 1000;
 
 function App() {
 
-  const [isLoggedIn, setIsLoggedIn] = useState(null);
-  const [user, setUser] = useState({});
+  const [demo, setDemo] = useState(undefined);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    async function fetchData() {
-      const response = await fetch(`${API_BASE}/me`, {
-        credentials: "include"
-      });
-      if (response.ok) {
-        const usr = await response.json();
-        setUser(usr);
-        setIsLoggedIn(true);
-       } else {
-        setIsLoggedIn(false);
-      }
-    };
-    fetchData();
+  const refreshDemo = useCallback(async () => {
+    const { ok, data } = await getDemo();
+    setDemo(ok ? data : null);
+    return ok ? data : null;
   }, []);
 
-  function onLogin(usr) {
-    setUser(usr);
-    setIsLoggedIn(true);
+  const leaveDemo = useCallback(async () => {
+    await endDemo();
+    setDemo(null);
     navigate("/home");
-  };
+  }, [navigate]);
 
-  function logout() {
+  // The server ended the demo (idle, too old, or the game was cancelled).
+  const demoEnded = useCallback((message) => {
+    setDemo(null);
     navigate("/home");
-    setUser({});
-    setIsLoggedIn(false);
-  };
+    swal("Demo ended", message || "Your demo has ended. Start a new one any time.");
+  }, [navigate]);
+
+  useEffect(() => { refreshDemo(); }, [refreshDemo]);
+
+  // Keep the demo alive while the page is open and visible; tell the server when
+  // the page goes away (closing the tab or navigating elsewhere ends the demo).
+  useEffect(() => {
+    if (!demo) return;
+    const beat = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { status } = await heartbeat();
+      if (status === 401) demoEnded();
+    };
+    const interval = setInterval(beat, HEARTBEAT_MS);
+    const onShow = (e) => { if (e.persisted) beat(); };   // restored from the back/forward cache
+    window.addEventListener("pagehide", sendLeaving);
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", beat);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("pagehide", sendLeaving);
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", beat);
+    };
+  }, [demo, demoEnded]);
+
+  const context = { demo, setDemo, refreshDemo, leaveDemo, demoEnded };
 
   return (
-    <LoggedInContext.Provider value={isLoggedIn}>
-      <UserContext.Provider value={user}>
-        <div className="App">
-          <Banner />
-          <div id="content_panel">
-            <Routes>
-              <Route path="/games" element={<Games />} />
-              <Route path="/login" element={<Login
-                onLogin={onLogin}
-              />} />
-              <Route path="/signup" element={<Signup
-                onLogin={onLogin}
-              />} />
-              <Route path="/profile" element={<Profile
-                setUser={setUser}
-                logout={logout}
-              />} />
-              <Route path="/taproom" element={<Taproom />} />
-              <Route path="/home" element={<Home />} />
-              <Route path="/" element={<Navigate to="/home" />} />
-            </Routes>
-          </div>
+    <DemoContext.Provider value={context}>
+      <div className="App">
+        <Banner />
+        <div id="content_panel">
+          <Routes>
+            <Route path="/games" element={<Games />} />
+            <Route path="/join/:token" element={<Join />} />
+            <Route path="/home" element={<Home />} />
+            <Route path="/" element={<Navigate to="/home" />} />
+            <Route path="*" element={<Navigate to="/home" />} />
+          </Routes>
         </div>
-      </UserContext.Provider>
-    </LoggedInContext.Provider>
+      </div>
+    </DemoContext.Provider>
   );
 };
 

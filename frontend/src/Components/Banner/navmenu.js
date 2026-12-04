@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
-// Hamburger menu shared by UserNav and VisitorNav. The checkbox is React-
+// Hamburger menu used by the Banner. The checkbox is React-
 // controlled (checked={open}) so the existing CSS :checked animation still
 // works, but we can also close it on outside clicks and on link selection.
 export default function NavMenu({ links }) {

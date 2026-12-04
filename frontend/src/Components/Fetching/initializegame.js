@@ -1,21 +1,16 @@
 import { API_BASE } from '../../config.js';
+import swal from 'sweetalert';
 
-export default async function initialize(gameId, gameUpdateObj) {
+// Start (or restart) the game. Host only.
+export default async function initialize(gameId) {
   const res = await fetch(`${API_BASE}/games/initialize/${gameId}`, {
     method: "PUT",
-    credentials: "include",
-    headers: {
-        "Content-Type": "application/json",
-    },
-    body: JSON.stringify(gameUpdateObj),
+    credentials: "same-origin",
   });
   if (res.ok) {
-    const pkg = await res.json();
-    return pkg;
-  } else {
-    const body = await res.json().catch(() => ({}));
-    const m = Array.isArray(body.errors) ? body.errors.join(", ") : body.errors;
-    alert(m || "Something went wrong updating the game.");
-    return null;
+    return await res.json();
   }
+  const body = await res.json().catch(() => ({}));
+  swal(body.errors || body.error || "Something went wrong starting the game.");
+  return null;
 };

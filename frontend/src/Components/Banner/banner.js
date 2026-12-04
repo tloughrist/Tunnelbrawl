@@ -1,11 +1,12 @@
 import React, { useContext } from "react";
-import UserNav from "./usernav";
-import VisitorNav from "./visitornav";
-import { LoggedInContext } from '../../App';
+import NavMenu from "./navmenu.js";
+import { DemoContext } from '../../App';
 
 function Banner() {
 
-  const isLoggedIn = useContext(LoggedInContext);
+  const { demo } = useContext(DemoContext);
+  const links = [{ to: "/home", label: "Home" }];
+  if (demo?.game_id) links.push({ to: "/games", label: "Your Game" });
 
   return (
     <div id="banner_container">
@@ -13,11 +14,7 @@ function Banner() {
         <img id="banner_img" src="/logo.png" alt="TunnelBrawl" />
       </div>
       <div id="banner_navbar">
-        {
-          isLoggedIn?
-            <UserNav />
-          : <VisitorNav />
-        }
+        <NavMenu links={links} />
       </div>
     </div>
   );
