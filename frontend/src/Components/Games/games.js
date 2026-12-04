@@ -44,7 +44,23 @@ export default function Games() {
 
   useEffect(() => () => cableRef.current?.disconnect(), []);
 
-  if (!gamePkg) return <div className="text_block"><p>Loading the board…</p></div>;
+  // If the board hasn't arrived after a while, say so rather than spin forever.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (gamePkg) return;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [gamePkg]);
+
+  if (!gamePkg) {
+    return (
+      <div className="text_block">
+        {slow
+          ? <p>The board isn't loading. <button onClick={() => window.location.reload()}>Try again</button> or <a href="/home">start over</a>.</p>
+          : <p>Loading the board…</p>}
+      </div>
+    );
+  }
 
   return <Game gamePkg={gamePkg} setGamePkg={setGamePkg} />;
 };

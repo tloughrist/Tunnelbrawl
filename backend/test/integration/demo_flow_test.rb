@@ -146,4 +146,38 @@ class DemoFlowTest < ActionDispatch::IntegrationTest
     post "/demo", params: { mode: "invite" }, as: :json
     assert_response :too_many_requests
   end
+  test "only starting, joining and leaving a demo set the session cookie" do
+    start_hotseat(2)
+    assert response.headers["Set-Cookie"].to_s.include?("_tunnelbrawl_session")
+    get "/demo"
+    assert_response :ok
+    refute response.headers["Set-Cookie"].to_s.include?("_tunnelbrawl_session"), "GET /demo rewrote the cookie"
+    post "/demo/heartbeat"
+    refute response.headers["Set-Cookie"].to_s.include?("_tunnelbrawl_session"), "heartbeat rewrote the cookie"
+  end
+
+  test "joining from a browser with an older demo replaces it, and that demo is gone" do
+    host = start_invite
+    open_session do |friend|
+      friend.post "/demo", params: { mode: "hotseat", clans: 2 }, as: :json
+      old_id = friend.response.parsed_body["id"]
+      friend.post "/demo/join", params: { token: host["invite_token"] }, as: :json
+      friend.assert_response :created
+      refute DemoSession.exists?(old_id)
+      friend.get "/demo"
+      friend.assert_response :ok
+      assert_equal host["game_id"], friend.response.parsed_body["game_id"]
+    end
+  end
+
+  test "join errors say why" do
+    host = start_hotseat(2)
+    token = Game.find(host["game_id"]).invite_token
+    open_session do |s|
+      s.post "/demo/join", params: { token: token }, as: :json
+      assert_match(/already started/, s.response.parsed_body["error"])
+      s.post "/demo/join", params: { token: "nope" }, as: :json
+      assert_match(/isn't valid/, s.response.parsed_body["error"])
+    end
+  end
 end

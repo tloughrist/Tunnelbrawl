@@ -39,7 +39,12 @@ function App() {
     swal("Demo ended", message || "Your demo has ended. Start a new one any time.");
   }, [navigate]);
 
-  useEffect(() => { refreshDemo(); }, [refreshDemo]);
+  // Find out which demo this browser is in. Not on an invite link: the join
+  // request answers that itself, and racing it would only cause confusion.
+  useEffect(() => {
+    if (window.location.pathname.startsWith("/join/")) return;
+    refreshDemo();
+  }, [refreshDemo]);
 
   // Keep the demo alive while the page is open and visible; tell the server when
   // the page goes away (closing the tab or navigating elsewhere ends the demo).

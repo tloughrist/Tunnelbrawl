@@ -6,6 +6,11 @@ class ApplicationController < ActionController::API
   # is shared by every request (and is independent of the test env's null cache).
   RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new(size: 8.megabytes)
 
+  # Only starting, joining and ending a demo may write the session cookie. Every
+  # other response leaves it alone, so a slow request carrying an older cookie can
+  # never overwrite the one a concurrent join just set (DemosController re-enables it).
+  before_action { request.session_options[:skip] = true }
+
   # A bad/stale id should be a clean JSON 404, not an unhandled 500 (or a giant
   # HTML error page in development) that the SPA can't parse.
   rescue_from ActiveRecord::RecordNotFound do
@@ -24,7 +29,6 @@ class ApplicationController < ActionController::API
       demo = nil
     end
     demo&.touch_activity!
-    session.delete(:demo_session_id) unless demo
     @current_demo = demo
   end
 

@@ -9,6 +9,8 @@
 class DemosController < ApplicationController
 
   before_action :require_demo, only: [:show, :heartbeat, :destroy]
+  # These actions change which demo the browser is in, so they may write the cookie.
+  before_action(only: [:create, :join, :destroy]) { request.session_options[:skip] = false }
 
   rate_limit to: 5, within: 1.hour, only: [:create, :join],
              store: RATE_LIMIT_STORE, with: -> { too_many_requests }
@@ -37,11 +39,15 @@ class DemosController < ApplicationController
 
   def join
     game = Game.find_by(invite_token: params[:token].to_s)
-    unless game&.status == "pending" && game.players.count < 4
-      return render json: { error: "That invite has expired or the game is full." }, status: :unprocessable_entity
-    end
-    # Opening your own invite link in the same browser just takes you back to the game.
-    return render json: current_demo.package, status: :ok if current_demo&.plays_in?(game)
+    # Opening an invite to a game you're already in just takes you back to it.
+    return render json: current_demo.package, status: :ok if game && current_demo&.plays_in?(game)
+
+    error =
+      if game.nil? then "This invite link isn't valid any more. The game may have ended."
+      elsif game.status != "pending" then "This game has already started, so it can't be joined."
+      elsif game.players.count >= 4 then "This game is full (four clans)."
+      end
+    return render json: { error: error }, status: :unprocessable_entity if error
 
     current_demo&.end!
     demo = open_session!
