@@ -787,3 +787,7 @@ body {
 .place_alert {
   top: 112px;
 }
+.place_alert.turn--red { border-left-color: #b3261e; }
+.place_alert.turn--blue { border-left-color: #1f4fa3; }
+.place_alert.turn--green { border-left-color: #2e7d32; }
+.place_alert.turn--yellow { border-left-color: #c9a400; }
