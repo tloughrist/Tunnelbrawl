@@ -4,6 +4,8 @@
 
 <h1 align="center">Tunnel Brawl</h1>
 
+<p align="center"><a href="https://github.com/tloughrist/Tunnelbrawl/actions/workflows/ci.yml"><img src="https://github.com/tloughrist/Tunnelbrawl/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a></p>
+
 <p align="center">
   A real-time, 2–4 player chess variant fought deep in the mines.<br/>
   Rival clans of dwarves brawl for contested tunnels — every move syncs live over WebSockets.
