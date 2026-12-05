@@ -11,7 +11,7 @@
   Rival clans of dwarves brawl for contested tunnels — every move syncs live over WebSockets.
 </p>
 
-> **Status: work in progress.** A 2023 project, rebuilt in 2026 to run as a self-hosted public demo. The live demo at **tunnelbrawl.timloughrist.com** is being tested and opens soon.
+> **Status: work in progress.** A 2023 project, rebuilt in 2026 to run as a self-hosted public demo. **[Play the live demo at tunnelbrawl.timloughrist.com](https://tunnelbrawl.timloughrist.com)**. No account needed.
 
 ![A four-clan game of Tunnel Brawl](docs/screenshot.png)
 
