@@ -100,4 +100,16 @@ class BotTest < ActiveSupport::TestCase
     assert game.end_if_no_humans!
     assert_equal "complete", game.reload.status
   end
+  test "a bot holds its king back while it has other pieces to place" do
+    _, _, game = computer_game(2)
+    board = game.board
+    board.update!(loc201: "bk_s_highlight--none", loc202: "bq_s_highlight--none",
+                  loc26: "em_s_highlight--none")
+    game.update!(turn: "blue", phase: "place")
+    from, = Bot.new(game.reload).choose_placement
+    refute_equal "loc201", from
+    # With only the king left in hand, it places the king.
+    board.update!(loc202: "em_s_highlight--none", loc203: "em_s_highlight--none", loc204: "em_s_highlight--none")
+    assert_equal "loc201", Bot.new(game.reload).choose_placement.first
+  end
 end

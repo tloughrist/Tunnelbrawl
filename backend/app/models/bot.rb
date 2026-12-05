@@ -35,6 +35,9 @@ class Bot
 
   def choose_placement
     hand = (1..4).map { |i| "loc#{HANDS[@code] + i - 1}" }.select { |loc| @board[loc][0] == @code }
+    # A king in hand can't be captured, so hold it back until it's the only piece left.
+    others = hand.reject { |loc| @board[loc][1] == "k" }
+    hand = others unless others.empty?
     open = @board.camp(@color).select { |_, v| v.to_s[0..1] == "em" }.keys.map(&:to_s)
     hand.product(open).max_by do |from, to|
       value = VALUES[@board[from][1]]
