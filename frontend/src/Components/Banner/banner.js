@@ -1,20 +1,14 @@
-import React, { useContext } from "react";
-import NavMenu from "./navmenu.js";
-import { DemoContext } from '../../App';
+import React from "react";
+import { Link } from "react-router-dom";
 
+// The logo bar. The logo is the link home; the home page shows your game, if any.
 function Banner() {
-
-  const { demo } = useContext(DemoContext);
-  const links = [{ to: "/home", label: "Home" }];
-  if (demo?.game_id) links.push({ to: "/games", label: "Your Game" });
-
   return (
     <div id="banner_container">
       <div id="banner_img_container">
-        <img id="banner_img" src="/logo.png" alt="TunnelBrawl" />
-      </div>
-      <div id="banner_navbar">
-        <NavMenu links={links} />
+        <Link id="banner_home" to="/home" aria-label="Tunnel Brawl home">
+          <img id="banner_img" src="/logo.png" alt="Tunnel Brawl" />
+        </Link>
       </div>
     </div>
   );

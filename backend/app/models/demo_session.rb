@@ -92,6 +92,9 @@ class DemoSession < ApplicationRecord
       id: id,
       users: users.map { |u| { id: u.id, username: u.username } },
       game_id: g&.id,
+      # A short summary for the home page's "your game" card.
+      game: g && { id: g.id, title: g.title, status: g.status, round: g.round, turn: g.turn,
+                   players: g.players.count, colors: g.players.where(user_id: user_ids).pluck(:color) },
       invite_token: g&.status == "pending" && g.host.demo_session_id == id ? g.invite_token : nil,
       expires_at: [created_at + MAX_AGE, last_seen_at + IDLE_TIMEOUT].min
     }

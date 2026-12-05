@@ -1,10 +1,17 @@
-import React from "react";
+import React, { useContext, useEffect } from "react";
 import DemoStart from "./demostart.js";
+import ActiveGame from "./activegame.js";
+import { DemoContext } from '../../App.js';
 
 function Home() {
 
+  // Fresh game status (round, whose turn) each time the home page opens.
+  const { refreshDemo } = useContext(DemoContext);
+  useEffect(() => { refreshDemo(); }, [refreshDemo]);
+
   return (
     <div>
+      <ActiveGame />
       <DemoStart />
       <div className="text_block">
         <div className="home_section">
@@ -170,7 +177,7 @@ function Home() {
             <div>
               <p>This game was designed by Mark Alan Osterhaus and appeared under the name <i>Bosworth</i> in the U.S. and <i>Waterloo</i> in Europe.</p>
               <p>This online version of the game was created by <a href = "https://timloughrist.com/">Tim Loughrist</a>.</p>
-              <p>Character art for the online version of the game was created by Kat Morrow.</p>
+              <p>Character art for the online version of the game was created by Kat Morrow (<a href="https://www.instagram.com/katmorrowthings/" target="_blank" rel="noopener noreferrer">@katmorrowthings</a> on Instagram).</p>
             </div>
           </div>
         </div>

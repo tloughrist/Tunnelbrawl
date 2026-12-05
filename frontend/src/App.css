@@ -207,35 +207,6 @@ body {
   margin-bottom: 50px;
 }
 
-.navlink {
-  position: relative;
-  display: inline; 
-  border: solid;
-  padding-left: 5px;
-  padding-right: 5px;
-  border-width: 1px 1px 1px 1px;
-  border-radius: 10px;
-  color: rgb(42, 42, 42);
-  background: #D6E4E5;
-  font-size: larger;  
-  margin: auto;
-  margin-top: 10px;
-  text-decoration: none;
-  align-content: center;
-  justify-content: center;
-  transition: .5s;
-  max-width: 80%;
-  z-index: 11;
-}
-
-.navlink-active {
-  background: #EB6440;
-}
-
-.navlink:hover {
-  background: #EB6440;
-}
-
 .piece {
   width: 100%;
   height: 100%;
@@ -350,7 +321,8 @@ body {
 
 #banner_container {
   position: fixed;
-  top: -1;
+  top: 0;
+  left: 0;
   width: 100%;
   z-index: 9;
 }
@@ -363,17 +335,18 @@ body {
   z-index: 10;
 }
 
+#banner_home {
+  display: inline-block;
+  border-radius: 6px;
+}
+#banner_home:focus-visible { outline: 3px solid antiquewhite; outline-offset: 2px; }
+
 #banner_img {
   width: auto;
   height: auto;
+  max-width: calc(100vw - 24px);
   opacity: .9;
   margin-top: 8px;
-}
-
-#banner_navbar {
-  position: fixed;
-  top: 0;
-  z-index: 11;
 }
 
 #content_panel {
@@ -446,113 +419,6 @@ body {
   z-index: 4;
 }
 
-#tab {
-  position: absolute;
-  height: 100px;
-  width: 125px;
-  z-index: 12;
-}
-
-#menuToggle {
-  display: block;
-  position: relative;
-  top: 50px;
-  left: 50px;
-  width: 50px;
-  height: 50px;
-  z-index: 12;
-  user-select: none;
-}
-
-#menuToggle a {
-  text-decoration: none;
-  color: #232323;
-  transition: color 0.3s ease;
-}
-
-#menuToggle a:hover {
-  color: tomato;
-}
-
-#menuToggle input {
-  display: block;
-  width: 40px;
-  height: 32px;
-  position: absolute;
-  top: -7px;
-  left: -5px;
-  cursor: pointer;
-  opacity: 0;
-  z-index: 900;
-}
-
-#menuToggle span {
-  display: block;
-  width: 33px;
-  height: 4px;
-  margin-bottom: 5px;
-  position: relative;
-  background-color:rgb(0, 0, 0);
-  z-index: 12;
-  transform-origin: 4px 0px;
-  transition: transform 0.5s cubic-bezier(0.77,0.2,0.05,1.0),
-              background 0.5s cubic-bezier(0.77,0.2,0.05,1.0),
-              opacity 0.55s ease;
-}
-
-#menuToggle span:first-child {  
-  transform-origin: 0% 0%;
-}
-
-#menuToggle span:nth-last-child(2) {
-  transform-origin: 0% 100%;
-}
-
-#menuToggle input:checked ~ span {
-  opacity: 1;
-  transform: rotate(45deg) translate(-2px, -1px);
-  background: #232323;
-  z-index: 12;
-}
-
-#menuToggle input:checked ~ span:nth-last-child(3) {
-  opacity: 0;
-  transform: rotate(0deg) scale(0.2, 0.2);
-  z-index: 12;
-}
-
-#menuToggle input:checked ~ span:nth-last-child(2) {
-  transform: rotate(-45deg) translate(0, -1px);
-  z-index: 12;
-}
-
-#menu {
-  position: relative;
-  width: 100px;
-  margin: -80px 0 0 -50px;
-  padding: 50px;
-  padding-top: 125px;
-  border-bottom-right-radius: 15px;
-  background-color:rgba(158,135,44);
-  list-style-type: none;
-  -webkit-font-smoothing: antialiased;
-  transform-origin: 0% 0%;
-  transform: translate(-100%, 0);
-  transition: transform 0.5s cubic-bezier(0.77,0.2,0.05,1.0);
-  z-index: 11;
-  display: flex;
-  flex-direction: column;
-}
-
-#menu li {
-  padding: 10px 0;
-  font-size: 55px;
-  z-index: 11;
-}
-
-#menuToggle input:checked ~ ul {
-  transform: none; 
-}
 #playing_field {
   display: flex;
   flex-direction: row;
@@ -650,9 +516,11 @@ body {
 .turn--yellow { border-left-color: #c9a400; }
 
 /* Placement step: a notice slides in and the hand glows */
+/* The page content sits in its own stacking layer under the fixed logo banner,
+   so the placement notice appears just below the banner, not on top of it. */
 .place_alert {
   position: fixed;
-  top: 16px;
+  top: 112px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -757,12 +625,16 @@ body {
     box-shadow: 6px 6px 3px rgb(0, 0, 0, .6);
   }
 
-  /* Banner: keep the logo clear of the menu button and inside the screen. */
-  #banner_img {
-    max-width: calc(100vw - 110px);
-    max-height: 80px;
-    margin-left: 80px;
+  /* Banner: a shorter bar on phones, logo centered in it. */
+  #banner_img_container {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
+  #banner_img { max-height: 52px; margin-top: 0; }
+  #content_panel { top: 64px; }
+  .place_alert { top: 76px; }
 
   .text_block {
     width: auto;
@@ -782,12 +654,29 @@ body {
   .game_controls { margin: 8px 10px; }
 }
 
-/* The page content sits in its own stacking layer under the fixed logo banner,
-   so the placement notice has to appear below the banner, not on top of it. */
-.place_alert {
-  top: 112px;
-}
 .place_alert.turn--red { border-left-color: #b3261e; }
 .place_alert.turn--blue { border-left-color: #1f4fa3; }
 .place_alert.turn--green { border-left-color: #2e7d32; }
 .place_alert.turn--yellow { border-left-color: #c9a400; }
+
+/* Home page cards: the demo and "your game" cards span the same width as the rules card. */
+.demo_start, .active_game {
+  width: auto;
+  max-width: none;
+}
+.active_game { border-left: 6px solid #9e872c; }
+.active_game h2 { margin-bottom: 6px; }
+.active_game .game_summary { margin: 4px 0 12px; }
+.clan_dot {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 1px solid rgba(0, 0, 0, .35);
+}
+.clan_dot--red { background: #b3261e; }
+.clan_dot--blue { background: #1f4fa3; }
+.clan_dot--green { background: #2e7d32; }
+.clan_dot--yellow { background: #c9a400; }

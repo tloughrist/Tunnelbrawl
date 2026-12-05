@@ -7,7 +7,7 @@ import { startDemo } from '../../demo.js';
 // "Try the demo" panel: the only way into the game. No accounts.
 export default function DemoStart() {
 
-  const { demo, setDemo, leaveDemo } = useContext(DemoContext);
+  const { demo, setDemo } = useContext(DemoContext);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
@@ -23,22 +23,10 @@ export default function DemoStart() {
     navigate("/games");
   }
 
-  if (demo?.game_id) {
-    return (
-      <div className="text_block demo_start">
-        <h2>Your demo is running</h2>
-        <div className="demo_buttons">
-          <button onClick={() => navigate("/games")}>Back to your game</button>
-          <button onClick={leaveDemo}>Leave demo</button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="text_block demo_start">
-      <h2>Try the demo</h2>
-      <p>No account needed. Pick a game:</p>
+      <h2>{demo?.game_id ? "Start a new game" : "Try the demo"}</h2>
+      <p>{demo?.game_id ? "Starting a new game ends the one above." : "No account needed. Pick a game:"}</p>
       <div className="demo_option">
         <h3>Hot-seat</h3>
         <p>Command every clan yourself, taking turns on one screen.</p>

@@ -180,4 +180,13 @@ class DemoFlowTest < ActionDispatch::IntegrationTest
       assert_match(/isn't valid/, s.response.parsed_body["error"])
     end
   end
+  test "the demo package summarizes the game for the home page" do
+    start_hotseat(3)
+    get "/demo"
+    game = response.parsed_body["game"]
+    assert_equal "in progress", game["status"]
+    assert_equal 3, game["players"]
+    assert (game["colors"] - Game::COLORS).empty?
+    assert_equal 3, game["colors"].size
+  end
 end
