@@ -19,6 +19,11 @@ export default function TurnBanner() {
   const who = `${cap(game.turn)} clan${player ? ` (${player.username})` : ""}`;
   const mine = game.turn === color;
 
+  if (!mine && player?.bot) {
+    const step = game.phase === "place" ? "placing reinforcements" : "making its move";
+    return <div className={`turn_banner turn--${game.turn}`}>{cap(game.turn)} clan (computer) is {step}…</div>;
+  }
+
   if (!mine) {
     return <div className={`turn_banner turn--${game.turn}`}>Waiting for {who} to play…</div>;
   }

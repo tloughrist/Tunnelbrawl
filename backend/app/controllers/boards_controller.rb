@@ -29,12 +29,10 @@ class BoardsController < ApplicationController
   def move_piece
     user_id = acting_user_id
     return not_your_turn unless user_id
-    if @board.move_piece(params[:start_loc].to_s, params[:end_loc].to_s, user_id)
-      game = @board.reload.game
-      @board.fill_camp
-      # Don't rotate turns on a game that a capture just ended.
-      game.advance unless game.status == "complete"
+    if @game.play!(params[:start_loc].to_s, params[:end_loc].to_s, user_id)
+      @game.end_if_no_humans!
       broadcast_and_render
+      @game.reload.run_bots
     else
       render json: { error: "Illegal move." }, status: :not_acceptable
     end

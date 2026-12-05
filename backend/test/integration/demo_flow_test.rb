@@ -189,4 +189,14 @@ class DemoFlowTest < ActionDispatch::IntegrationTest
     assert (game["colors"] - Game::COLORS).empty?
     assert_equal 3, game["colors"].size
   end
+  test "a computer demo: visitor is red, bots play the rest" do
+    post "/demo", params: { mode: "computer", clans: 3 }, as: :json
+    assert_response :created
+    body = response.parsed_body
+    assert_equal 1, body["users"].size
+    game = Game.find(body["game_id"])
+    assert_equal "in progress", game.status
+    assert_equal 2, game.players.joins(:user).where(users: { bot: true }).count
+    assert_equal "red", game.players.find_by(user_id: body["users"][0]["id"]).color
+  end
 end

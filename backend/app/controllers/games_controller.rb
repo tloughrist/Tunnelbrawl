@@ -8,7 +8,8 @@ class GamesController < ApplicationController
     game = Game.find(params[:game_id])
     return render json: { error: "Not authorized" }, status: :forbidden unless current_demo.user_ids.include?(game.host_id)
 
-    if game.start!
+    # Locked so a restart can't interleave with a computer clan's move.
+    if game.with_lock { game.start! }
       package = game.package
       ActionCable.server.broadcast("game#{game.id}", package)
       render json: package, status: :accepted

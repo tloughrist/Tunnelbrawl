@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_05_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -142,7 +142,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
     t.index ["game_id", "color"], name: "index_players_on_game_id_and_color", unique: true
     t.index ["game_id"], name: "index_players_on_game_id"
     t.index ["user_id"], name: "index_players_on_user_id"
-    t.check_constraint "color::text = ANY (ARRAY['red'::character varying, 'blue'::character varying, 'green'::character varying, 'yellow'::character varying]::text[])", name: "players_color_valid"
+    t.check_constraint "color::text = ANY (ARRAY['red'::character varying::text, 'blue'::character varying::text, 'green'::character varying::text, 'yellow'::character varying::text])", name: "players_color_valid"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -283,6 +283,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
     t.datetime "updated_at", null: false
     t.bigint "demo_session_id", null: false
     t.integer "seat", null: false
+    t.boolean "bot", default: false, null: false
     t.index ["demo_session_id", "seat"], name: "index_users_on_demo_session_id_and_seat", unique: true
     t.index ["demo_session_id"], name: "index_users_on_demo_session_id"
     t.check_constraint "char_length(username::text) <= 40", name: "users_username_length"

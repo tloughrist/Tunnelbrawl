@@ -19,9 +19,10 @@ class DemosController < ApplicationController
              store: RATE_LIMIT_STORE, with: -> { too_many_requests }
 
   def create
-    clans = params[:mode] == "hotseat" ? params[:clans].to_i : 1
-    unless %w[hotseat invite].include?(params[:mode]) && (params[:mode] == "invite" || clans.between?(2, 4))
-      return render json: { error: "Choose hot-seat with 2-4 clans, or invite a friend." }, status: :unprocessable_entity
+    mode = params[:mode].to_s
+    clans = %w[hotseat computer].include?(mode) ? params[:clans].to_i : 1
+    unless %w[hotseat computer invite].include?(mode) && (mode == "invite" || clans.between?(2, 4))
+      return render json: { error: "Choose hot-seat or the computer with 2-4 clans, or invite a friend." }, status: :unprocessable_entity
     end
 
     current_demo&.end!   # starting over replaces any earlier demo in this browser
@@ -31,8 +32,9 @@ class DemosController < ApplicationController
     DemoSession.transaction do
       host = demo.add_user!
       game = Game.create_for_demo!(host)
-      (clans - 1).times { game.add_player!(demo.add_user!) }
-      game.start! if params[:mode] == "hotseat"
+      # Hot-seat: the visitor plays every clan. Computer: the visitor is red, bots play the rest.
+      (clans - 1).times { game.add_player!(demo.add_user!(bot: mode == "computer")) }
+      game.start! unless mode == "invite"
     end
     render json: demo.reload.package, status: :created
   end
