@@ -54,9 +54,14 @@ class DemoSession < ApplicationRecord
     update_columns(leaving_at: Time.current)
   end
 
-  def add_user!
+  def add_user!(bot: false)
     seat = users.count + 1
-    users.create!(seat: seat, username: DwarfName.generate(users.pluck(:username)))
+    name = DwarfName.generate(users.pluck(:username))
+    users.create!(seat: seat, bot: bot, username: bot ? "#{name} (computer)" : name)
+  end
+
+  def humans
+    users.where(bot: false)
   end
 
   def game
@@ -65,7 +70,7 @@ class DemoSession < ApplicationRecord
 
   # The user this session controls for the clan whose turn it is, if any.
   def acting_user_id(game)
-    game.players.where(user_id: user_ids).find_by(color: game.turn)&.user_id
+    game.players.where(user_id: humans.select(:id)).find_by(color: game.turn)&.user_id
   end
 
   def plays_in?(game)
@@ -90,11 +95,11 @@ class DemoSession < ApplicationRecord
     g = game
     {
       id: id,
-      users: users.map { |u| { id: u.id, username: u.username } },
+      users: humans.map { |u| { id: u.id, username: u.username } },
       game_id: g&.id,
       # A short summary for the home page's "your game" card.
       game: g && { id: g.id, title: g.title, status: g.status, round: g.round, turn: g.turn,
-                   players: g.players.count, colors: g.players.where(user_id: user_ids).pluck(:color) },
+                   players: g.players.count, colors: g.players.where(user_id: humans.select(:id)).pluck(:color) },
       invite_token: g&.status == "pending" && g.host.demo_session_id == id ? g.invite_token : nil,
       expires_at: [created_at + MAX_AGE, last_seen_at + IDLE_TIMEOUT].min
     }

@@ -43,7 +43,10 @@ export default function Game({ gamePkg, setGamePkg }) {
   useEffect(() => {
     if (game.status === "complete") {
       const winner = game.players.find((player) => player.status === "winner");
-      if (winner) swal("Game Over", `${winner.username} (${winner.color}) wins!`);
+      const mine = game.players.filter(({ user_id }) => myUserIds.includes(user_id));
+      if (winner && myUserIds.includes(winner.user_id)) swal("Victory!", `${winner.username} (${winner.color}) wins!`);
+      else if (winner) swal("Game Over", `${winner.username} (${winner.color}) wins!`);
+      else if (mine.length && mine.every(({ status }) => status === "loser")) swal("Game Over", "Your king has fallen.");
     }
   }, [game.status]);
 
@@ -54,6 +57,10 @@ export default function Game({ gamePkg, setGamePkg }) {
     setAnnounced(turnKey);
     const who = hotSeat ? `${game.turn[0].toUpperCase()}${game.turn.slice(1)} clan, it's your move.` : "It's your move.";
     const firstRound = "Each turn has two steps: move a piece on the board, then place reinforcements from your hand into the open squares of your tunnel mouth. The banner above the board tells you which step you're on.";
+    // Against the computer the turn comes straight back, so after the first
+    // round the banner is enough; a popup every round would just get in the way.
+    const vsComputer = game.players.some(({ bot }) => bot);
+    if (vsComputer && game.round > 1) return;
     swal(who, game.round === 1 ? firstRound : "");
   }, [game.round, game.turn, game.status, color]);
 

@@ -37,6 +37,15 @@ export default function DemoStart() {
         </div>
       </div>
       <div className="demo_option">
+        <h3>Play the computer</h3>
+        <p>You lead the red clan; the computer commands the others.</p>
+        <div className="demo_buttons">
+          {[2, 3, 4].map((clans) => (
+            <button key={clans} disabled={busy} onClick={() => start("computer", clans)}>{clans} clans</button>
+          ))}
+        </div>
+      </div>
+      <div className="demo_option">
         <h3>Brawl with a friend</h3>
         <p>Get a link to send to up to three friends, then start the game once they've joined. Moves appear live on every screen.</p>
         <div className="demo_buttons">

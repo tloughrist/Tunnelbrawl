@@ -44,6 +44,34 @@ class Game < ApplicationRecord
     true
   end
 
+  # Makes a move or placement for +user_id+, then rotates the turn as needed.
+  # Used for human moves (BoardsController) and computer moves (Bot) alike.
+  def play!(start_loc, end_loc, user_id)
+    return false unless board.move_piece(start_loc, end_loc, user_id)
+    board.reload.fill_camp
+    reload
+    advance unless status == "complete"
+    true
+  end
+
+  def bot_turn?
+    players.joins(:user).where(color: turn, users: { bot: true }).exists?
+  end
+
+  # Hands the turn to the computer if it's a computer clan's turn.
+  def run_bots
+    BotTurnJob.perform_later(id) if status == "in progress" && bot_turn?
+  end
+
+  # When the last human is knocked out, the computer clans would only play on
+  # against each other: end the game instead.
+  def end_if_no_humans!
+    return false unless status == "in progress" && players.joins(:user).where(users: { bot: true }).exists?
+    return false if players.joins(:user).where(users: { bot: false }, status: "active").exists?
+    update!(status: "complete")
+    true
+  end
+
   def make_board
     game = self
     board = Board.create(game_id: game.id)
@@ -52,7 +80,7 @@ class Game < ApplicationRecord
 
   def package
     player_arr = self.players.map do |player|
-      {id: player[:id], game_id: player[:game_id], user_id: player[:user_id], status: player[:status], color: player[:color], username: player.user[:username]}
+      {id: player[:id], game_id: player[:game_id], user_id: player[:user_id], status: player[:status], color: player[:color], username: player.user[:username], bot: player.user[:bot]}
     end
     # invite_token is deliberately left out: only the host's own session sees it (DemoSession#package).
     {game: {**self.attributes.except("invite_token"), host: self.host[:username], players: player_arr}, board: self.board}
