@@ -1,21 +1,19 @@
 import React, { useContext } from 'react';
 import swal from 'sweetalert';
 import { BoardContext, BoardIdContext, ActivePieceContext, GameContext, ColorContext } from '../Games/game.js';
-import { GamesContext } from '../Games/games.js';
 import movepiece from '../Fetching/movepiece.js';
 import showmove from '../Fetching/showmove.js';
 import clearhighlights from '../Fetching/clearhighlights.js';
 
 export default function Piece({type, src, alt, setterBundle}) {
 
-  const games = useContext(GamesContext);
   const board = useContext(BoardContext);
   const boardId = useContext(BoardIdContext);
   const activePiece = useContext(ActivePieceContext);
   const game = useContext(GameContext);
   const color = useContext(ColorContext);
   const setActivePiece = setterBundle.setActivePiece;
-  const setGames = setterBundle.setGames;
+  const setGamePkg = setterBundle.setGamePkg;
 
   async function handleClick(e) {
     if (game.turn === color) {
@@ -25,11 +23,11 @@ export default function Piece({type, src, alt, setterBundle}) {
       if (spaceItself.contents.highlight === "highlight--move" || spaceItself.contents.highlight === "highlight--capture") {
         const res = await movepiece(boardId, activePiece, spaceId);
         if (res.ok) {
-          const gamePkg = await res.json();
-          const gamesSans = games.filter(game => game.game.id !== gamePkg.game.id);
-          setGames([...gamesSans, gamePkg]);
-        } else if (res.statusText === "Not Acceptable") {
-          swal("Illegal move")
+          setGamePkg(await res.json());
+        } else if (res.status === 406) {
+          swal("Illegal move");
+        } else if (res.status === 429) {
+          swal("Easy there!", "Too many moves at once; wait a moment and try again.");
         }
         return;
       } else if (spaceItself.contents.color === color) {
@@ -38,9 +36,7 @@ export default function Piece({type, src, alt, setterBundle}) {
         if (!res.ok) {
           return;
         }
-        const gamePkg = await res.json();
-        const gamesSans = games.filter(game => game.game.id !== gamePkg.game.id);
-        setGames([...gamesSans, gamePkg]);
+        setGamePkg(await res.json());
       } else {
         return;
       }
@@ -54,9 +50,7 @@ export default function Piece({type, src, alt, setterBundle}) {
     if (!res.ok) {
       return;
     }
-    const gamePkg = await res.json();
-    const gamesSans = games.filter(game => game.game.id !== gamePkg.game.id);
-    setGames([...gamesSans, gamePkg])
+    setGamePkg(await res.json());
   };
 
   return (

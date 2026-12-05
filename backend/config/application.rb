@@ -35,11 +35,16 @@ module TunnelbrawlApp
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
 
-    # Adding back cookies and session middleware
+    # Adding back cookies and session middleware. Demo sessions ride on an
+    # encrypted session cookie: HttpOnly, SameSite=Lax, Secure in production, and
+    # no expiry date (the server ends the demo itself much sooner).
+    config.session_store :cookie_store, key: "_tunnelbrawl_session",
+      same_site: :lax, secure: Rails.env.production?, httponly: true
     config.middleware.use ActionDispatch::Cookies
-    config.middleware.use ActionDispatch::Session::CookieStore
+    config.middleware.use ActionDispatch::Session::CookieStore, config.session_options
 
-    # Use SameSite=Strict for all cookies to help protect against CSRF
+    # SameSite=Lax: browsers won't send the cookie on cross-site POST/PUT/DELETE,
+    # which is what protects this cookie-authenticated API from CSRF.
     config.action_dispatch.cookies_same_site_protection = :lax
 
     # This is only a rails api

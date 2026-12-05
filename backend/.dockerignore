@@ -22,3 +22,7 @@ test
 .vscode
 .idea
 .DS_Store
+
+# Local bundler config and env files never go in the image
+.bundle
+.env*

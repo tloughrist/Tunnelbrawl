@@ -1,9 +1,18 @@
-import React from "react";
+import React, { useContext, useEffect } from "react";
+import DemoStart from "./demostart.js";
+import ActiveGame from "./activegame.js";
+import { DemoContext } from '../../App.js';
 
 function Home() {
 
+  // Fresh game status (round, whose turn) each time the home page opens.
+  const { refreshDemo } = useContext(DemoContext);
+  useEffect(() => { refreshDemo(); }, [refreshDemo]);
+
   return (
     <div>
+      <ActiveGame />
+      <DemoStart />
       <div className="text_block">
         <div className="home_section">
           <h2>Deep underground, rival clans of dwarves expand their tunnels,  searching for more gems and precious metals. When their tunnels collide, the entire clan mobilizes, rushing to the tunnels to claim the contested territory. When three or four tunnels intersect, an all-out melee ensues...</h2>
@@ -13,9 +22,7 @@ function Home() {
           <p>At the start of the game, each player has four pawns at the mouth of their tunnel and four random pieces in reserve.</p>
           <p>Each turn, if there is room in a player's tunnel mouth, they will place a reinforcement from their reserve into an open square in their tunnel mouth. The reserves will then be replenished back to four pieces for as long as unplaced pieces remain in the clan.</p>
           <p>The game ends when all kings but one have been captured.</p>
-          <p>To create a new game, go to the GAMES page and click on CREATE NEW GAME.</p>
-          <p>To join someone else's game, go to the TAPROOM and select a game to join. The game will begin whenever the game's creator clicks START GAME.</p>
-          <p>You can leave a game any time before it is started. You can cancel your own game at any time.</p>
+          <p>To play, start a demo above: command every clan yourself in hot-seat mode, or create an invite link and brawl with friends. The game begins when its creator clicks START GAME.</p>
         </div>
         <div>
           <div className="home_section">
@@ -170,7 +177,7 @@ function Home() {
             <div>
               <p>This game was designed by Mark Alan Osterhaus and appeared under the name <i>Bosworth</i> in the U.S. and <i>Waterloo</i> in Europe.</p>
               <p>This online version of the game was created by <a href = "https://timloughrist.com/">Tim Loughrist</a>.</p>
-              <p>Character art for the online version of the game was created by Kat Morrow.</p>
+              <p>Character art for the online version of the game was created by Kat Morrow (<a href="https://www.instagram.com/katmorrowthings/" target="_blank" rel="noopener noreferrer">@katmorrowthings</a> on Instagram).</p>
             </div>
           </div>
         </div>

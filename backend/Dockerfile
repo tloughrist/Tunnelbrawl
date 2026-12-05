@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Production image for the Tunnel Brawl Rails 8 API.
 # Build:  docker build -t tunnelbrawl-api .
-# Run:    docker run -p 3000:3000 -e RAILS_MASTER_KEY=... -e DATABASE_URL=... tunnelbrawl-api
+# Run:    docker run -p 3000:3000 -e SECRET_KEY_BASE=... -e DATABASE_URL=... tunnelbrawl-api
 
 ARG RUBY_VERSION=3.4.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
@@ -43,9 +43,10 @@ COPY --from=build /rails /rails
 # Run as an unprivileged user.
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
+    mkdir -p log tmp && \
     chown -R rails:rails log tmp
 USER 1000:1000
 
 EXPOSE 3000
-# SOLID_QUEUE_IN_PUMA is set in the task definition so jobs run inside Puma.
+# SOLID_QUEUE_IN_PUMA is set in the deployment (compose.yaml) so jobs run inside Puma.
 CMD ["bundle", "exec", "puma", "-C", "config/puma.rb"]

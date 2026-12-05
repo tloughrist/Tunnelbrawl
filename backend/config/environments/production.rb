@@ -73,12 +73,17 @@ Rails.application.configure do
   # so no separate worker service is needed.
   config.active_job.queue_adapter = :solid_queue
 
-  # Action Cable must accept WebSocket connections from the frontend origin.
-  config.action_cable.allowed_request_origins = [ ENV.fetch("FRONTEND_ORIGIN", "") ]
+  # The SPA and the API share one origin: Caddy serves the SPA and proxies /api
+  # (prefix stripped) to this app. Only that host is answered; /up is exempt so
+  # local health checks work.
+  app_host = ENV.fetch("APP_HOST", "tunnelbrawl.timloughrist.com")
+  config.hosts = [ app_host ]
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
-  # The SPA and API live on different origins in production, so the session
-  # cookie must be SameSite=None (and Secure, which force_ssl guarantees) to be
-  # sent on cross-origin fetch/XHR with credentials.
-  config.action_dispatch.cookies_same_site_protection = :none
+  # Action Cable only accepts WebSocket connections from the app's own page.
+  config.action_cable.allowed_request_origins = [ "https://#{app_host}" ]
+
+  # One Puma process: an in-memory cache is enough.
+  config.cache_store = :memory_store, { size: 32 * 1024 * 1024 }
 
 end

@@ -3,7 +3,7 @@ import { API_BASE } from '../../config.js';
 export default async function movepiece(boardId, activePiece, spaceId) {
   const res = await fetch(`${API_BASE}/boards/move_piece/${boardId}`, {
     method: "PUT",
-    credentials: "include",
+    credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
     },

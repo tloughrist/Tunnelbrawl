@@ -1,23 +1,14 @@
-import React, { useContext } from "react";
-import UserNav from "./usernav";
-import VisitorNav from "./visitornav";
-import { LoggedInContext } from '../../App';
+import React from "react";
+import { Link } from "react-router-dom";
 
+// The logo bar. The logo is the link home; the home page shows your game, if any.
 function Banner() {
-
-  const isLoggedIn = useContext(LoggedInContext);
-
   return (
     <div id="banner_container">
       <div id="banner_img_container">
-        <img id="banner_img" src="/logo.png" alt="TunnelBrawl" />
-      </div>
-      <div id="banner_navbar">
-        {
-          isLoggedIn?
-            <UserNav />
-          : <VisitorNav />
-        }
+        <Link id="banner_home" to="/home" aria-label="Tunnel Brawl home">
+          <img id="banner_img" src="/logo.png" alt="Tunnel Brawl" />
+        </Link>
       </div>
     </div>
   );
